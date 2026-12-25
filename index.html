@@ -34,7 +34,7 @@ main:has(.blind) .arrow{top:50%;transform:translateY(-50%)}
  #thumb{padding:3px;flex-wrap:nowrap;overflow-x:auto}
  footer{font-size:13px}
 }
-@media(max-width:740px){main{touch-action:pan-y pinch-zoom}#grid .tile:last-child{grid-column:1/-1}}
+@media(max-width:740px){main{touch-action:pan-y pinch-zoom}}
 @media(max-width:740px){
  main:has(.blind){aspect-ratio:4/5}
  #hero.blind{position:absolute;inset:0;height:100%;object-fit:contain}
@@ -42,6 +42,12 @@ main:has(.blind) .arrow{top:50%;transform:translateY(-50%)}
 @media(min-width:741px){
  main,main:has(.blind){height:auto;aspect-ratio:5/2}
  #hero.blind{position:absolute;inset:0;height:100%;object-fit:contain}
+}
+.strip{display:none}
+@media(max-width:740px){
+ #hero.blind{visibility:hidden}
+ .strip{display:flex;position:absolute;inset:0;will-change:transform}
+ .strip img{flex:0 0 100%;min-width:0;height:100%;object-fit:contain;transform:translateX(-100%)}
 }
 </style>
 <header><a href="#"><strong>山河有我</strong></a><nav><a href="#">首页</a><a href="#series">系列作品</a><button onclick="detail(1,1)">联合礼盒</button><button onclick="story()">设计故事</button></nav><button aria-label="搜索" onclick="searchBox()"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M17 17L24 24"/></svg></button></header>
@@ -60,27 +66,71 @@ function cover(i){
 }
 mobile.addEventListener('change',()=>show(n));
 const banner=document.querySelector('main');
-let startTouch;
+const strip=document.createElement('div');
+strip.className='strip';
+banner.querySelector('#hero').after(strip);
+let startTouch,offset=0,sliding=false;
+function moveStrip(x){
+ strip.style.transform='translate3d('+x+'px,0,0)'
+}
+function prepareSlides(){
+ strip.replaceChildren();
+ if(!mobile.matches)return;
+ for(const step of [-1,0,1]){
+  const index=(n+step+sets.length)%sets.length;
+  const image=new Image();
+  image.alt=names[index];
+  image.fetchPriority=step?'low':'high';
+  image.srcset=preview(cover(index),720)+' 720w, '+preview(cover(index),1600)+' 1600w';
+  image.src=preview(cover(index),720);
+  strip.append(image)
+ }
+ moveStrip(0)
+}
+strip.onclick=()=>{if(!sliding)detail(n)};
+function settle(step,target=n+step){
+ sliding=true;
+ const animation=strip.animate([
+  {transform:'translateX('+offset+'px)'},
+  {transform:'translateX('+(-step*banner.clientWidth)+'px)'}
+ ],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:280,easing:'ease-out'});
+ animation.onfinish=()=>{
+  sliding=false;
+  offset=0;
+  moveStrip(0);
+  if(step)render(target)
+ }
+}
 banner.addEventListener('touchstart',e=>{
- startTouch=e.touches.length===1?e.touches[0]:null
+ startTouch=mobile.matches&&!sliding&&e.touches.length===1?e.touches[0]:null
 },{passive:true});
-banner.addEventListener('touchcancel',()=>startTouch=null);
-banner.addEventListener('touchend',e=>{
+banner.addEventListener('touchmove',e=>{
  if(!startTouch)return;
- const end=e.changedTouches[0];
- const dx=end.clientX-startTouch.clientX;
- const dy=end.clientY-startTouch.clientY;
- startTouch=null;
- if(Math.abs(dx)<42||Math.abs(dx)<Math.abs(dy)*1.5)return;
+ const finger=e.touches[0];
+ const dx=finger.clientX-startTouch.clientX;
+ const dy=finger.clientY-startTouch.clientY;
+ if(!offset&&Math.abs(dx)<=Math.max(5,Math.abs(dy)))return;
  if(e.cancelable)e.preventDefault();
- show(n+(dx<0?1:-1))
+ offset=Math.max(-banner.clientWidth,Math.min(banner.clientWidth,dx));
+ moveStrip(offset)
 },{passive:false});
-
+function release(e){
+ startTouch=null;
+ if(!offset)return;
+ if(e.cancelable)e.preventDefault();
+ settle(e.type==='touchcancel'||Math.abs(offset)<42?0:-Math.sign(offset))
+}
+banner.addEventListener('touchend',release,{passive:false});
+banner.addEventListener('touchcancel',release);
 const $=id=>document.getElementById(id),names=['千里巡边冰箱贴','木柄印章套组','明信片套组','戍边的人盲盒','山河小信物盲盒'],en=['MAGNETS','WOODEN STAMPS','POSTCARDS','BLIND BOX','BLIND BOX'],desc=['从雪山到海岸，六枚冰箱贴记录不同地貌中的巡逻与守望。','雪域界碑、林海哨所、戈壁瞭望、海岛灯塔，四处边防风景化作可以亲手盖下的印记。','四张明信片，四段边疆风景。选一处想抵达的地方，把它寄给想念的人。','守雪、守沙、守青、守蓝、守原、守望。六个角色各自带着一段戍边故事，翻到收藏卡总览，看看他们的随身物件。','初阳、坚守、家书、寸土、足迹、长明。六款山河小信物，随盒收藏卡可在图册中查看。'];let n=0,current=-1,pos=0;
 function preview(src,width){
  return src.replace('.jpg','-'+width+'.webp')
 }
-function show(i){n=(i+sets.length)%sets.length;$('hero').className=mobile.matches||n===3?'blind':'';$('hero').srcset=preview(cover(n),720)+' 720w, '+preview(cover(n),1600)+' 1600w';$('hero').src=preview(cover(n),720);$('hero').alt=names[n];$('title').textContent=n===4?'山河小信物':n===3?'戍边的人':n?'山河有我':'千里巡边';$('sub').textContent=['六款边防主题冰箱贴','木柄印章套组','明信片套组','六款边防主题盲盒','六款山河小信物'][n];$('tag').textContent='0'+(n+1)+' / 05　'+en[n];$('dots').innerHTML=en.map((s,k)=>'<button aria-label="'+s+'" onclick="show('+k+')"><i class="'+(n===k?'active':'')+'"></i></button>').join('')}
+function show(i){if(mobile.matches&&!sliding&&strip.childElementCount&&i!==n){const delta=i-n;
+ if(Math.abs(delta)===1||Math.abs(delta)===sets.length-1){
+  settle(Math.abs(delta)===1?delta:-Math.sign(delta),i);
+ }else render(i);return}render(i)}
+function render(i){n=(i+sets.length)%sets.length;prepareSlides();$('hero').className=mobile.matches||n===3?'blind':'';$('hero').srcset=preview(cover(n),720)+' 720w, '+preview(cover(n),1600)+' 1600w';$('hero').src=preview(cover(n),720);$('hero').alt=names[n];$('title').textContent=n===4?'山河小信物':n===3?'戍边的人':n?'山河有我':'千里巡边';$('sub').textContent=['六款边防主题冰箱贴','木柄印章套组','明信片套组','六款边防主题盲盒','六款山河小信物'][n];$('tag').textContent='0'+(n+1)+' / 05　'+en[n];$('dots').innerHTML=en.map((s,k)=>'<button aria-label="'+s+'" onclick="show('+k+')"><i class="'+(n===k?'active':'')+'"></i></button>').join('')}
 function pop(s){current=-1;$('content').innerHTML=s;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function detail(i,j=0){pop('<div class="detail"><div class="photo"><img id="big" onclick="zoom()"><button class="arrow" aria-label="上一款" onclick="pick(pos-1)">‹</button><button class="arrow next" aria-label="下一款" onclick="pick(pos+1)">›</button></div><div><small>'+en[i]+'</small><h2>'+names[i]+'</h2><p>'+desc[i]+'</p><strong id="caption"></strong><div id="thumb">'+sets[i].map(([name],k)=>'<button onclick="pick('+k+')"><img alt="'+name+'"></button>').join('')+'</div><button onclick="zoom()">放大查看 ↗</button></div></div>');current=i;[...$('thumb').children].forEach((b,k)=>b.firstChild.src=preview(sets[i][k][1],144));pick(j)}
 function zoom(){if(document.fullscreenElement)document.exitFullscreen();else if($('big').requestFullscreen)$('big').requestFullscreen().catch(openImage);else openImage()}
