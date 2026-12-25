@@ -9,6 +9,31 @@ main:has(.blind) .arrow{top:50%;transform:translateY(-50%)}
 .tile:last-child div{background:#d9ccc6;display:grid;place-items:center}
 .tile:last-child img{object-fit:contain}
 @media(max-width:740px){main:has(.blind) .arrow{height:26px;width:26px;font-size:20px;line-height:22px}main:has(.blind) #dots{bottom:0}}
+@media(max-width:740px){
+ header{padding:0 4%;gap:8px}
+ header a:first-child strong{padding:6px;font-size:clamp(14px,4vw,17px)}
+ nav{gap:3vw;font-size:clamp(12px,3.4vw,14px)}
+ nav button,nav a,header button{min-height:44px;display:grid;place-items:center}
+ main{height:clamp(455px,58svh,550px)}
+ .copy{top:24px}
+ h1{font-size:clamp(30px,9vw,42px)}
+ .copy p{letter-spacing:2px}
+ #hero{height:58%}
+ .arrow,main:has(.blind) .arrow{width:40px;height:40px;line-height:40px}
+ #dots button{padding:15px 5px}
+ section{margin:24px 4% 44px}
+ .row{margin-bottom:16px}
+ .row h2{margin:0}
+ #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}
+ .tile{font-size:15px;overflow-wrap:anywhere}
+ .tile div{margin-bottom:10px}
+ .tile small{letter-spacing:1px;margin-top:5px}
+ dialog{box-sizing:border-box;width:96%;max-width:96%;padding:46px 14px 16px}
+ #x{top:0;right:0;width:44px;height:44px}
+ .detail>*{min-width:0}
+ #thumb{padding:3px;flex-wrap:nowrap;overflow-x:auto}
+ footer{font-size:13px}
+}
 </style>
 <header><a href="#"><strong>山河有我</strong></a><nav><a href="#">首页</a><a href="#series">系列作品</a><button onclick="detail(1,1)">联合礼盒</button><button onclick="story()">设计故事</button></nav><button aria-label="搜索" onclick="searchBox()"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M17 17L24 24"/></svg></button></header>
 <main><img id="hero" alt="" onclick="detail(n)" style="cursor:pointer"><div class="copy"><small id="tag"></small><h1 id="title"></h1><p id="sub"></p><button class="go" onclick="detail(n)">探索系列　→</button></div><button class="arrow" onclick="show(n-1)" aria-label="上一张">‹</button><button class="arrow next" onclick="show(n+1)" aria-label="下一张">›</button><div id="dots"></div></main>
