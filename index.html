@@ -35,6 +35,14 @@ main:has(.blind) .arrow{top:50%;transform:translateY(-50%)}
  footer{font-size:13px}
 }
 @media(max-width:740px){main{touch-action:pan-y pinch-zoom}#grid .tile:last-child{grid-column:1/-1}}
+@media(max-width:740px){
+ main:has(.blind){aspect-ratio:4/5}
+ #hero.blind{position:absolute;inset:0;height:100%;object-fit:contain}
+}
+@media(min-width:741px){
+ main,main:has(.blind){height:auto;aspect-ratio:5/2}
+ #hero.blind{position:absolute;inset:0;height:100%;object-fit:contain}
+}
 </style>
 <header><a href="#"><strong>山河有我</strong></a><nav><a href="#">首页</a><a href="#series">系列作品</a><button onclick="detail(1,1)">联合礼盒</button><button onclick="story()">设计故事</button></nav><button aria-label="搜索" onclick="searchBox()"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M17 17L24 24"/></svg></button></header>
 <main><img id="hero" alt="" onclick="detail(n)" style="cursor:pointer"><div class="copy"><small id="tag"></small><h1 id="title"></h1><p id="sub"></p><button class="go" onclick="detail(n)">探索系列　→</button></div><button class="arrow" onclick="show(n-1)" aria-label="上一张">‹</button><button class="arrow next" onclick="show(n+1)" aria-label="下一张">›</button><div id="dots"></div></main>
@@ -44,7 +52,13 @@ main:has(.blind) .arrow{top:50%;transform:translateY(-50%)}
 const sets=[[["套装全览", "images/0.jpg"], ["守望", "images/1.jpg"], ["戈巡", "images/2.jpg"], ["林哨", "images/3.jpg"], ["海防", "images/4.jpg"], ["牧巡", "images/5.jpg"], ["雪巡", "images/6.jpg"], ["系列海报", "images/7.jpg"]], [["套装全览", "images/8.jpg"], ["联合礼盒", "images/9.jpg"], ["雪域界碑", "images/10.jpg"], ["林海哨所", "images/11.jpg"], ["戈壁瞭望", "images/12.jpg"], ["海岛灯塔", "images/13.jpg"], ["系列海报", "images/14.jpg"]], [["套装全览", "images/15.jpg"], ["雪域界碑", "images/16.jpg"], ["林海哨所", "images/17.jpg"], ["戈壁瞭望", "images/18.jpg"], ["海岛灯塔", "images/19.jpg"], ["系列海报", "images/20.jpg"]], [["角色总览", "images/21.jpg"], ["盲盒包装", "images/22.jpg"], ["守雪", "images/23.jpg"], ["守沙", "images/24.jpg"], ["守青", "images/25.jpg"], ["守蓝", "images/26.jpg"], ["守原", "images/27.jpg"], ["守望", "images/28.jpg"], ["收藏卡总览", "images/29.jpg"], ["海报", "images/30.jpg"]]];
 const poster=sets[3].splice(sets[3].findIndex(([label])=>label==='海报'),1)[0][1];
 sets.push([["角色总览", "images/box7.jpg"], ["山河小信物盲盒", "images/box4.jpg"], ["初阳", "images/box0.jpg"], ["坚守", "images/box1.jpg"], ["家书", "images/box2.jpg"], ["寸土", "images/box3.jpg"], ["足迹", "images/box8.jpg"], ["长明", "images/box9.jpg"], ["收藏卡总览", "images/box5.jpg"]]);
-const cover=i=>i===3?'images/box18.jpg':i===4?'images/box6.jpg':sets[i][0][1];
+const mobile=matchMedia('(max-width:740px)');
+const portraits=['7','14','20','box18','box6'];
+function cover(i){
+ if(mobile.matches)return 'images/'+portraits[i]+'.jpg';
+ return i===3?poster:sets[i][0][1]
+}
+mobile.addEventListener('change',()=>show(n));
 const banner=document.querySelector('main');
 let startTouch;
 banner.addEventListener('touchstart',e=>{
@@ -66,7 +80,7 @@ const $=id=>document.getElementById(id),names=['千里巡边冰箱贴','木柄�
 function preview(src,width){
  return src.replace('.jpg','-'+width+'.webp')
 }
-function show(i){n=(i+sets.length)%sets.length;$('hero').className=n>=3?'blind':'';$('hero').srcset=preview(cover(n),720)+' 720w, '+preview(cover(n),1600)+' 1600w';$('hero').src=preview(cover(n),720);$('hero').alt=names[n];$('title').textContent=n===3?'戍边的人':n?'山河有我':'千里巡边';$('sub').textContent=['六款边防主题冰箱贴','木柄印章套组','明信片套组','六款边防主题盲盒'][n];$('tag').textContent='0'+(n+1)+' / 05　'+en[n];$('dots').innerHTML=en.map((s,k)=>'<button aria-label="'+s+'" onclick="show('+k+')"><i class="'+(n===k?'active':'')+'"></i></button>').join('')}
+function show(i){n=(i+sets.length)%sets.length;$('hero').className=mobile.matches||n===3?'blind':'';$('hero').srcset=preview(cover(n),720)+' 720w, '+preview(cover(n),1600)+' 1600w';$('hero').src=preview(cover(n),720);$('hero').alt=names[n];$('title').textContent=n===4?'山河小信物':n===3?'戍边的人':n?'山河有我':'千里巡边';$('sub').textContent=['六款边防主题冰箱贴','木柄印章套组','明信片套组','六款边防主题盲盒','六款山河小信物'][n];$('tag').textContent='0'+(n+1)+' / 05　'+en[n];$('dots').innerHTML=en.map((s,k)=>'<button aria-label="'+s+'" onclick="show('+k+')"><i class="'+(n===k?'active':'')+'"></i></button>').join('')}
 function pop(s){current=-1;$('content').innerHTML=s;if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0}
 function detail(i,j=0){pop('<div class="detail"><div class="photo"><img id="big" onclick="zoom()"><button class="arrow" aria-label="上一款" onclick="pick(pos-1)">‹</button><button class="arrow next" aria-label="下一款" onclick="pick(pos+1)">›</button></div><div><small>'+en[i]+'</small><h2>'+names[i]+'</h2><p>'+desc[i]+'</p><strong id="caption"></strong><div id="thumb">'+sets[i].map(([name],k)=>'<button onclick="pick('+k+')"><img alt="'+name+'"></button>').join('')+'</div><button onclick="zoom()">放大查看 ↗</button></div></div>');current=i;[...$('thumb').children].forEach((b,k)=>b.firstChild.src=preview(sets[i][k][1],144));pick(j)}
 function zoom(){if(document.fullscreenElement)document.exitFullscreen();else if($('big').requestFullscreen)$('big').requestFullscreen().catch(openImage);else openImage()}
